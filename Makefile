@@ -90,7 +90,7 @@ LOADDRVOBJ=$(OUTD)/loaddrv.obj
 MAKE16=ow16.mak
 !else
 MAKE16=ow16l.mak
-C_EXTRA_FLAGS=-DFLAT
+C_EXTRA_FLAGS=-DFLAT -DNODYN
 !endif
 
 !ifndef NOFM
@@ -189,6 +189,7 @@ $(OUTD)/sc_via82.obj:  srcdrv\sc_via82.c
 $(OUTD)/timer.obj:     srcdrv\timer.c
 !else
 $(OUTD)/loaddrv.obj:   src\loaddrv.asm
+	@$(ASM) -q -D?MODEL=flat -Iinclude -Isrc\startup $(A_DEBUG_FLAGS) -Fo$@ $<
 !endif
 
 $(OUTD)/adpcm.obj:     src\adpcm.c

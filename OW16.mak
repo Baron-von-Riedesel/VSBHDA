@@ -125,6 +125,7 @@ $(OUTD)/hapi.obj:      src\hapi.asm
 $(OUTD)/int31.obj:     src\int31.asm
 $(OUTD)/linear.obj:    src\linear.c
 $(OUTD)/loaddrv.obj:   src\loaddrv.asm
+	@$(ASM) -q -DDPMI16 -Iinclude -Isrc\startup -D?MODEL=small $(A_DEBUG_FLAGS) -Fo$@ $<
 $(OUTD)/logfile.obj:   src\logfile.asm
 $(OUTD)/main.obj:      src\main.c
 $(OUTD)/mixer.obj:     src\mixer.asm

@@ -13,34 +13,9 @@ endif
 	option casemap:none
 
 	include DEBUG.INC
+	include AUISTRUC.INC
 
 NULL equ 0
-
-SNDCARD_INFO struct 4
-shortname dd ?
-info      dd ?
-adetect   dd ?
-start     dd ?
-stop      dd ?
-close     dd ?
-setrate   dd ?
-writedata dd ?
-getpos    dd ?
-irq       dd ?
-wrMixer   dd ?
-rdMixer   dd ?
-Mixerdata dd ?
-datasize  dd ?
-SNDCARD_INFO ends
-
-AUI struct
-private_data dd ?
-card_info    dd ?	;*sndcard_info 
-             dd ?
-             dd ?
-             db 8 dup (?)
-bOMode       db ?
-AUI ends
 
 calloc proto c :dword, :dword
 externdef __linear_rmstack:dword

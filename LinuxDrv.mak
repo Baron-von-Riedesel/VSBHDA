@@ -57,14 +57,15 @@ $(OUTD):
 
 HLPOBJ = \
 	$(OUTD)/PHYSMEM.obj   $(OUTD)/DMABUFF.obj  $(OUTD)/PCIBIOS.obj  $(OUTD)/TIMER.obj   $(OUTD)/AC97MIX.obj \
-	$(OUTD)/LIBMAIN32.obj $(OUTD)/DPMIDRV.obj  $(OUTD)/DPMI30X.obj  $(OUTD)/DPMI507.obj $(OUTD)/DPMI80X.obj \
-	$(OUTD)/DPRINTF.obj $(OUTD)/VIOOUT.obj     $(OUTD)/MALLOC.obj   $(OUTD)/SBRK.obj
+	$(OUTD)/CTHW20K1.obj  $(OUTD)/CTHW20K2.obj $(OUTD)/SBLIVE.obj   $(OUTD)/SBLIVE24.obj \
+	$(OUTD)/DPMI30X.obj   $(OUTD)/DPMI507.obj  $(OUTD)/DPMI80X.obj  $(OUTD)/DPRINTF.obj $(OUTD)/VIOOUT.obj \
+	$(OUTD)/LIBMAIN32.obj $(OUTD)/MALLOC.obj   $(OUTD)/SBRK.obj
 
 $(OUTD)/%.obj: srcdrv/%.ASM
 	@$(ASM) -q $(A_DEBUG_FLAGS) -Fo$@ $<
 
 $(OUTD)/%.obj: srcdrv/startup/%.ASM
-	@$(ASM) -q -zcw $(A_DEBUG_FLAGS) -Fo$@ $<
+	@$(ASM) -q -zcw $(A_DEBUG_FLAGS) -D?MODEL=tiny -Fo$@ $<
 
 $(OUTD)/%.obj: srcdrv/%.C
 	@$(CC) $(C_FLAGS) $(C_DEBUG_FLAGS) $(C_EXTRA_FLAGS) -Isrcdrv $(INCLUDES) -fo=$@ $<
@@ -143,6 +144,9 @@ op q,statics,m=$(OUTD)/via82.map,nodefaultlibs
 
 $(OUTD)/drvhlp.lib: $(HLPOBJ)
 	@$(LIB) -q -b -n $@ $(HLPOBJ)
+
+$(OUTD)/LIBMAIN32.obj: srcdrv/startup/LIBMAIN32.ASM
+	@$(ASM) -q -zcw $(A_DEBUG_FLAGS) -Iinclude -D?MODEL=tiny -Fo$@ $<
 
 clean:
 	@rm $(OUTD)/*.DRV

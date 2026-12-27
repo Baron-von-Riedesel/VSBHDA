@@ -38,6 +38,7 @@
 #if CA0151
 #include "P16V.H"
 #endif
+#include "P17V.H"
 
 #define MAXPAGES        1024 /* true max is 8192, but 1024 wastes 28 kB less */
 #define LOOPINT         1 /* v1.9: 1=use loop interrupt; 0=use timer interrupt */
@@ -155,6 +156,8 @@ static uint32_t emu10k1_readptr( struct emu10k1_card *card, uint32_t reg, uint32
 	return val;
 }
 
+/* the register pair at offset 0x20 is used to access both the CA0151 (P16V) and CA0108 (P17V) */
+
 static void emu10k1_ptr20_write( struct emu10k1_card *card, uint32_t reg, uint32_t chn, uint32_t data)
 //////////////////////////////////////////////////////////////////////////////////////////////////////
 {
@@ -205,7 +208,7 @@ static void snd_emu10k1_hw_init( struct emu10k1_card *card, struct audioout_info
 	emu10k1_writeptr(card, SOLEH, 0, 0);
 
 	if (card->chips & EMU_CHIPS_10K2) {
-		emu10k1_writeptr(card, SPBYPASS, 0, SPBYPASS_FORMAT);
+		emu10k1_writeptr(card, SPBYPASS, 0, SPBYPASS_FORMAT); /* SPDIF mode (to 24 bit?) */
 #ifdef AUDIGY1_USE_AC97
 		emu10k1_writeptr(card, AC97SLOT, 0, AC97SLOT_REAR_RIGHT | AC97SLOT_REAR_LEFT); // ?? no ac97 rear out on Audigy
 #endif
@@ -246,10 +249,10 @@ static void snd_emu10k1_hw_init( struct emu10k1_card *card, struct audioout_info
 
 		// Audigy extra stuffs
 		if (card->chips & EMU_CHIPS_10K2) {
-			emu10k1_writeptr(card, 0x4c, ch, 0); // ??
-			emu10k1_writeptr(card, 0x4d, ch, 0); // ??
-			emu10k1_writeptr(card, 0x4e, ch, 0); // ??
-			emu10k1_writeptr(card, 0x4f, ch, 0); // ??
+			emu10k1_writeptr(card, A_CSBA, ch, 0); // ?? - this isn't done in the ALSA driver
+			emu10k1_writeptr(card, A_CSDC, ch, 0); // ??   ""
+			emu10k1_writeptr(card, A_CSFE, ch, 0); // ??   ""
+			emu10k1_writeptr(card, A_CSHG, ch, 0); // ??   ""
 			emu10k1_writeptr(card, A_FXRT1, ch, 0x03020100);
 			emu10k1_writeptr(card, A_FXRT2, ch, 0x3f3f3f3f);
 			emu10k1_writeptr(card, A_SENDAMOUNTS, ch, 0);
@@ -286,7 +289,12 @@ static void snd_emu10k1_hw_init( struct emu10k1_card *card, struct audioout_info
 		/* Setup SRCMulti_I2S SamplingRate;
 		 * see snd_emu_set_spdif_freq(), which is called later;
 		 * note: modifies bits 9-11, but in emu10k1.h the relevant
-		 * bits are 5-7 and 13-15;
+		 * bits are 5-7 (A_SPDIF_RATE_MASK) and 13-15 (A_EHC_SRC48_MASK);
+		 * generally, the 3 bits mean:
+		 * 000: 48k
+		 * 001: 192k
+		 * 010: 96k
+		 * 100: 44.1k
 		 */
 		tmp = emu10k1_readptr(card, A_SPDIF_SAMPLERATE, 0);
 		tmp &= 0xfffff1ff;
@@ -330,22 +338,28 @@ static void snd_emu10k1_hw_init( struct emu10k1_card *card, struct audioout_info
 		tmp |= (0x2 << 9); /* = 0x400 */
 		emu10k1_writeptr(card, A_SPDIF_SAMPLERATE, 0, tmp);
 
-		// Setup SRCSel (Enable Spdif,I2S SRCMulti)
-		outpd(card->iobase + PTR2, 0x600000);
-		outpd(card->iobase + DATA2, 0x14);
+		/* Setup SRCSel (Enable Spdif,I2S SRCMulti) */
+		//outpd(card->iobase + PTR2, 0x600000);
+		//outpd(card->iobase + DATA2, 0x14);
+		emu10k1_ptr20_write(card, P17V_SRCSel, 0, 0x14 );
 
-		// Setup SRCMulti Input Audio Enable
-		outpd(card->iobase + PTR2, 0x7b0000);
-		outpd(card->iobase + DATA2, 0xFF000000);
+		/* Setup SRCMulti Input Audio Enable */
+		//outpd(card->iobase + PTR2, 0x7b0000);
+		//outpd(card->iobase + DATA2, 0xFF000000);
+		emu10k1_ptr20_write(card, P17V_MIXER_I2S_ENABLE, 0, 0xff000000 );
 
-		// Setup SPDIF Out Audio Enable
-		// The Audigy 2 Value has a separate SPDIF out,
-		// so no need for a mixer switch
-		outpd(card->iobase + PTR2, 0x7a0000);
-		outpd(card->iobase + DATA2, 0xFF000000);
-		/* v1.8: fixme? A_IOCFG is a 16-bit register only. */
-		tmp = inpd(card->iobase + A_IOCFG) & ~0x8; // Clear bit 3 (A_IOCFG=0x18)
-		outpd(card->iobase + A_IOCFG, tmp);
+		/* Setup SPDIF Out Audio Enable
+		 * The Audigy 2 Value has a separate SPDIF out,
+		 * so no need for a mixer switch
+		 */
+		//outpd(card->iobase + PTR2, 0x7a0000);
+		//outpd(card->iobase + DATA2, 0xFF000000);
+		emu10k1_ptr20_write(card, P17V_MIXER_SPDIF_ENABLE, 0, 0xff000000 );
+		/* v1.8: fixme? A_IOCFG is a 16-bit register only;
+		 * v2.1: changed to word I/O (same as in ALSA).
+		 */
+		tmp = inpw(card->iobase + A_IOCFG) & ~0x8; // Clear bit 3 (A_IOCFG=0x18)
+		outpw(card->iobase + A_IOCFG, tmp);
 		dbgprintf(("snd_emu10k1_hw_init: 0108, IOCFG=%X\n", tmp ));
 	}
 

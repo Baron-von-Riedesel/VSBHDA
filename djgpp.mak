@@ -155,6 +155,7 @@ $(OUTD)/sc_via82.o:: sc_via82.c  include/auistruc.h dmabuff.h pcibios.h ac97.h
 $(OUTD)/timer.o::    timer.c     include/auistruc.h timer.h
 else
 $(OUTD)/loaddrv.o::  loaddrv.asm
+	@jwasm.exe -q -djgpp -Iinclude -Isrc/startup -D?MODEL=small -DDJGPP $(A_DEBUG_FLAGS) -Fo=$@ $<
 endif
 
 $(OUTD)/adpcm.o::    adpcm.c     adpcm.h

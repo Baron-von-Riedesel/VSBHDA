@@ -310,6 +310,14 @@
       "fast".
 
 
+   4.8 FlashTek DOS Extender
+
+    This Extender is not fully DPMI-compliant - hence all applications must
+    be patched if it is to run with HDPMI. Also, FlashTek prefers VCPI over
+    DPMI, so Jemm's NOVCPI option must be applied. Extended memory must not
+    exceed 64 MB.
+
+
    5. Error/Warning Messages
 
    - "Error: sound card IRQ conflict": the sound hardware uses the very same
@@ -332,13 +340,12 @@
    - "HDPMI not installed - disable protected-mode support": running VSBHDA
      under another DPMI host is possible, but not recommended.
 
-   - "Failed installing IO port trap for real-mode": the v86-monitor
-     (Qemm/Jemm) returned something unexpected when the port trapping API was
-     called.
+   - "Error: unable to install port traps": either the v86-monitor (Qemm/Jemm)
+     or HDPMI failed to accept the ports traps required by VSBHDA.
 
-   - "Failed installing IO port trap for protected-mode": the DPMI
-     hosts HDPMI32i/HDPMI16i are the only ones implementing the protected-mode
-     port trapping API used by VSBHDA.
+   - "HDA: card n skipped - PCI base address > 4G": HDA only; the controller
+     is mapped at a physical address unreachable for VSBHDA. Possible fix:
+     disable "Above 4G decoding" in BIOS setup.
 
    - "HDA: card n skipped - no codecs attached": HDA only; VSBHDA didn't find
      any codecs attached to the HDA controller. A controller reset may be
@@ -388,6 +395,8 @@
     - Stargunner: requires Jemm's NOVCPI option; the game doesn't restore the
       SB interrupt vector - it may be necessary to reload vsbhda after the
       program has been run.
+    - SVGA Harrier: this game uses the FlashTek DOS extender; see notes in 4.8.
+      Patch: flyx.exe, addr 0x1aff: 0x73 0x3D -> 0xF9 0x90.
     - Sword and Fairy 1 (Chinese Paladin): allocates a sound buffer in
       extended memory - see notes in 4.3.2).
     - System Shock: set max. XMS memory to 31MB (XMSRes 31) before running

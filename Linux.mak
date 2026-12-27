@@ -167,6 +167,7 @@ $(OUTD)/SC_VIA82.obj:  srcdrv/SC_VIA82.C
 $(OUTD)/TIMER.obj:     srcdrv/TIMER.C
 else
 $(OUTD)/LOADDRV.obj:   src/LOADDRV.ASM
+	@$(ASM) -q -D?MODEL=flat -Iinclude -Isrc/startup $(A_DEBUG_FLAGS) -Fo$@ $<
 endif
 
 $(OUTD)/ADPCM.obj:     src/ADPCM.C

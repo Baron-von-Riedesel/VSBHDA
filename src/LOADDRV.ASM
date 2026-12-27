@@ -21,6 +21,7 @@ NULL equ 0
 
 	include CONFIG.INC
 	include DEBUG.INC
+	include AUISTRUC.INC
 
 HEAPSIZE equ 2000h	;additional memory behind stack
 ifdef DPMI16
@@ -76,39 +77,6 @@ if STACKSIZE
 stack df ?		;if a full stack switch is required
 endif
 LDPARMS ends
-
-;--- not really necessary, since INVOKE isn't used to call the member function
-FUNC1 typedef proto c :dword
-PFUNC1 typedef ptr FUNC1
-FUNC2 typedef proto c :dword, :dword
-PFUNC2 typedef ptr FUNC2
-FUNC3 typedef proto c :dword, :dword, :dword
-PFUNC3 typedef ptr FUNC3
-
-;--- must match struct sndcard_info_s, defined in AUISTRUC.H
-
-SNDCARD_INFO struct
-shortname dd ?
-infobits  dd ?
-adetect   PFUNC1 ?
-start     PFUNC1 ?
-stop      PFUNC1 ?
-close     PFUNC1 ?
-setrate   PFUNC1 ?
-writedata PFUNC3 ?
-getpos    PFUNC1 ?
-irq       PFUNC1 ?
-wrMixer   PFUNC3 ?
-rdMixer   PFUNC2 ?
-Mixerdata dd ?
-datasize  dd ?
-SNDCARD_INFO ends
-
-AUI struct
-private_data dd ?
-card_info    dd ?	;*sndcard_info 
-card_pDmaBuffer dd ?
-AUI ends
 
 ;--- macros
 
@@ -218,10 +186,12 @@ local mzhdr:IMAGE_DOS_HEADER
 	jnz fmt_err
 
 	movzx eax, mzhdr.e_cp
+	movzx ecx, mzhdr.e_cblp
+	jecxz @F
 	dec eax
+@@:
 	shl eax, 9				; a page is 200h bytes
-	movzx edx, mzhdr.e_cblp
-	add eax, edx
+	add eax, ecx
 	movzx edx, mzhdr.e_cparhdr
 	shl edx, 4
 	sub eax, edx			; eax=size initialized code+data

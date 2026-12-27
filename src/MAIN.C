@@ -104,7 +104,7 @@ TYPE_DEFAULT, /* /T */
 #if VMPU
 0, /* /P - no default for Midi port */
 #endif
-true, true, true, VOL_DEFAULT, 16, /* /OPL3, /RM, /PM, /VOL, /BS */
+true, true, true, VOL_DEFAULT, 16, /* /OPL, /RM, /PM, /VOL, /BS */
 #if SLOWDOWN
 0, /* /SD */
 #endif
@@ -595,7 +595,7 @@ int main(int argc, char* argv[])
 #endif
 
     if (( PTRAP_Install_PortTraps( gvars.rm, gvars.pm ) ) == 0 ) {
-        printf("Unable to install IO port traps\n");
+        printf("Error: unable to install port traps\n");
         goto errexit;
     }
 
@@ -628,6 +628,6 @@ int main(int argc, char* argv[])
     dbgprintf(("main: bISR=%u, bQemm=%u, bHdpmi=%u\n", gm.bISR, gm.bQemm, gm.bHdpmi ));
 errexit:
     ReleaseRes();
-    printf("Error: VSBHDA not installed.\n");
+    printf("VSBHDA not installed.\n");
     return 1;
 }

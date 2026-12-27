@@ -112,6 +112,7 @@ $(OUTD)/timer.o::    timer.c     include/auistruc.h timer.h
 $(OUTD)/dprintf.o::  srcdrv/startup/dprintf.asm
 $(OUTD)/vioout.o::   srcdrv/startup/vioout.asm
 $(OUTD)/libmain32.o::srcdrv/startup/libmain32.asm
+	@jwasm.exe -q -djgpp -Iinclude -Isrcdrv/startup -DDJGPP -D?MODEL=flat $(A_DEBUG_FLAGS) -Fo=$@ $<
 $(OUTD)/djcompat.o:: srcdrv/startup/djcompat.asm
 
 clean::

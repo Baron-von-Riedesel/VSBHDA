@@ -186,6 +186,7 @@ $(OUTD)\dpmi80x.obj:   srcdrv\dpmi80x.asm
 
 $(OUTD)\dprintf.obj:   srcdrv\startup\dprintf.asm
 $(OUTD)\libmain32.obj: srcdrv\startup\libmain32.asm
+	@$(ASM) -q -zcw $(A_DEBUG_FLAGS) -Iinclude -D?MODEL=tiny -Fo$@ $<
 $(OUTD)\malloc.obj:    srcdrv\startup\malloc.asm
 $(OUTD)\sbrk.obj:      srcdrv\startup\sbrk.asm
 $(OUTD)\vioout.obj:    srcdrv\startup\vioout.asm

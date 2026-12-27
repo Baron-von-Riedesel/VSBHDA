@@ -1127,9 +1127,9 @@ static uint8_t DSP_Acc0F( uint16_t port, uint8_t val, uint16_t flags )
     return (flags & TRAPF_OUT) ? val : DSP_Read0F();
 }
 
-static const PORT_TRAP_HANDLER SB_ph[] = {
+static PORT_TRAP_HANDLER SB_ph[] = {
 	VOPL3_388, VOPL3_389, VOPL3_38A, VOPL3_38B, /* 0x220-0x223 */
-	DSP_Acc04, DSP_Acc05,                       /* 0x224-0x225 */
+	DSP_Acc04, DSP_Acc05,						/* 0x224-0x225 */
 	DSP_Acc06,                                  /* 0x226 */
 	VOPL3_388, VOPL3_389,                       /* 0x228, 0x229 */
 	DSP_Acc0A, DSP_Acc0C,                       /* 0x22a, 0x22c */
@@ -1139,7 +1139,7 @@ static const PORT_TRAP_HANDLER SB_ph[] = {
 void VSB_Init(int addr, int irq, int ldma, int hdma, int type, void *hAU )
 //////////////////////////////////////////////////////////////////////////
 {
-    unsigned int portmap = 0xd77f; /* */
+    //unsigned int portmap = 0xd77f; /* 0x220-0x223 0x224-0x226 0x228-0x22a 0x22c 0x22e-0x22f */
     vsb.Irq = irq;
     /* v2.1: dma channels are set in mixer register 0x81 only */
     //vsb.Dma8 = ldma;
@@ -1167,13 +1167,18 @@ void VSB_Init(int addr, int irq, int ldma, int hdma, int type, void *hAU )
 
     VDMA_PortTrap( ldma, hdma );
 
-    if ( !gvars.opl3 )
-        portmap &= ~0x030f; /* remove ports 0x220-0x223 and 0x228-0x229 */
-
-    PTRAP_AddRange( addr, portmap, SB_ph );
+    if ( !gvars.opl3 ) {
+        /* to disable opl3 remove ports 0x220-0x223 and 0x228-0x229;
+         * the port handler array is compressed, so handlers for 0x228-0x229
+         * have to be removed.
+         */
+        memcpy( &SB_ph[7], &SB_ph[9], 4 * sizeof( PORT_TRAP_HANDLER ));
+        PTRAP_AddRange( addr, 0xd470, &SB_ph[4] );
+    } else
+        PTRAP_AddRange( addr, 0xd77f, SB_ph );
 
     VSB_Mixer_SetIndex( SB_MIXERREG_RESET );
     VSB_Mixer_Write( 1 );
-    dbgprintf(("VSB_Init: dsp ver=%X Irq=%u, lDma=%u, hDma=%d\n", vsb.DSPVer, vsb.Irq, ldma, hdma));
+    dbgprintf(("VSB_Init: dsp ver=%X, Irq=%u, lDma=%u, hDma=%d\n", vsb.DSPVer, vsb.Irq, ldma, hdma));
     return;
 }

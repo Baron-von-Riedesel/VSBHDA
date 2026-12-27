@@ -84,9 +84,8 @@ enum MIXMODE {
 
 struct sndcard_info_s;
 
-/* v2.1: if one of the first 3 members ( pointers ) are changed,
- *       it may be necessary to adjust struct AUI in loaddrv.asm!
- */
+/* v2.1: if this struct is changed, adjust struct AUI in AUISTRUC.INC accordingly! */
+
 struct audioout_info_s {
     void *card_private_data;         /* card's private data - size defined by sndcard_info_s.private_data_size */
     const struct sndcard_info_s *card_handler; /* card's info block - v2.1: now here to simplify dynamic loading */
@@ -99,7 +98,7 @@ struct audioout_info_s {
     unsigned char card_bytespersign; /* bytespersample_card * chan_card */
     unsigned char card_buffers;      /* value of option /B */
     unsigned char card_devidx;       /* value of option /DEV */
-    signed char card_outdev;         /* value of option /O - used by HDA and SBLIVE */
+    signed char   card_outdev;       /* value of option /O - used by HDA and SBLIVE */
     unsigned char bOMode;            /* print output flags - to be used by external drivers */
     enum pcmformat card_wave_id;     /* PCM format - usually 16-bit signed */
     enum card_ctrlbits card_ctrlbits;
@@ -138,6 +137,8 @@ struct aucards_mixerchan_s {
     uint16_t subchannelnum; // # of sub-channels in submixerchans[]
     struct aucards_submixerchan_s submixerchans[]; // infos of 1-n subchannels
 };
+
+/* v2.1: if this struct is changed, change struct SNDCARD_INFO in AUISTRUC.INC accordingly! */
 
 struct sndcard_info_s {
     char *shortname;

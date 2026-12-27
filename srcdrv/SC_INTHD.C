@@ -1370,30 +1370,32 @@ static int HDA_adetect( struct audioout_info_s *aui )
 	for ( devidx = aui->card_devidx; ; devidx++ ) {
 		__dpmi_meminfo info;
 		unsigned int timeout;
-		char *pReason;
+		uint32_t baseaddr;
 
 		card->pci_dev.device_type = AZX_DRIVER_GENERIC; /* set as default, will be changed if device is known */
 		if(pcibios_FindDeviceClass(&card->pci_dev, 4, 3, 0, devidx, intelhda_devices) != PCI_SUCCESSFUL)
 			break;
 
-		card->hdac = (struct HDAREGS_s *)pcibios_ReadConfig_Dword(&card->pci_dev, PCIR_BAR0);
-		dbgprintf(("HDA_adetect(%u): PCI NAMBAR=0x%X\n", devidx, card->hdac ));
-		if( (uint32_t)card->hdac & 0x1 ) // I/O address? - shouldn't happen with HDA; memory mapping only
-			card->hdac = 0;
-		if( (uint32_t)card->hdac & 4 ) {// 64-bit address? then check if it's beyond 4G...
+		baseaddr = pcibios_ReadConfig_Dword(&card->pci_dev, PCIR_BAR0);
+		dbgprintf(("HDA_adetect(%u): PCI NAMBAR=0x%X\n", devidx, baseaddr ));
+		if( baseaddr & 0x1 ) { // I/O address? - shouldn't happen with HDA; memory mapping only
+			dbgprintf(("HDA_adetect(%u): card skipped - PCI BAR0 is IO base [%X]\n", devidx, baseaddr ));
+			baseaddr = 0;
+		}
+		if( baseaddr & 4 ) { // 64-bit address? then check if it's beyond 4G...
 			uint32_t tmp = pcibios_ReadConfig_Dword(&card->pci_dev, PCIR_BAR1);
 			if ( tmp ) {
-				dbgprintf(("HDA_adetect(%u): card skipped - PCI base addr > 4G\n", devidx ));
+				printf("HDA: card %u skipped - PCI base addr > 4G\n", devidx );
 				continue;
 			}
-        }
-		card->hdac = (struct HDAREGS_s *)((uint32_t)card->hdac & 0xfffffff0);
+		}
+		baseaddr &= 0xfffffff0;
 		/* v2.0: check for valid HDA controller address now done AFTER bits 0-3 were masked */
-		if( !card->hdac ) {
+		if( !baseaddr ) {
 			dbgprintf(("HDA_adetect(%u): card skipped - no PCI base addr\n", devidx ));
 			continue;
 		}
-		info.address = (uint32_t)card->hdac;
+		info.address = baseaddr;
 		info.size = 0x2000;
 		if (__dpmi_physical_address_mapping(&info) != 0) {
 			printf("HDA: mapping MMIO for card %u failed\n", devidx );
@@ -1443,8 +1445,7 @@ static int HDA_adetect( struct audioout_info_s *aui )
 				}
 			}
 		}
-		pReason = ( card->codec_mask == 0 ) ? "no codecs attached" : "mixer init error";
-		printf("HDA: card %u skipped - %s\n", devidx, pReason );
+		printf("HDA: card %u skipped - %s\n", devidx, ( card->codec_mask == 0 ) ? "no codecs attached" : "mixer init error" );
 		HDA_cardclose( card );
 	}
 	HDA_close( aui );

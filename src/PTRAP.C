@@ -358,10 +358,14 @@ static int Install_RM_PortTrapRange( struct PortRange_s *pr, int idx )
                 __dpmi_simulate_real_mode_procedure_retf(&ptrap.QPI_regs);
                 PortState[idx] |= (ptrap.QPI_regs.h.bl) << 8; //previously trapped state
             }
-            //dbgprintf(("PTRAP_Install_RM_PortRangeTrap: port=%X\n", i ));
+            //dbgprintf(("Install_RM_PortTrapRange: port=%X\n", i ));
             ptrap.QPI_regs.x.ax = 0x1A09; /* trap port */
             ptrap.QPI_regs.x.dx = port;
             __dpmi_simulate_real_mode_procedure_retf(&ptrap.QPI_regs); /* trap port */
+            if ( ptrap.QPI_regs.x.flags & 1 ) { /* carry flag signals an error */
+                dbgprintf(("Install_RM_PortTrapRange: trapping port %X in range %X-%X failed\n", port, pr->start, pr->end));
+                return 0;
+            }
 #if RMPICTRAPDYN
             if ( port == 0x20 ) PICIndex = idx;
 #endif
@@ -390,12 +394,15 @@ bool PTRAP_Install_PortTraps( int bRM, int bPM )
     for ( i = 0, ptrap.cntports = 0; i < ptrap.cntranges; i++ ) {
         dbgprintf(("PTRAP_Install_PortTraps: range[%u]: ports %X-%X\n", i, portranges[i].start, portranges[i].end));
         if ( bRM )
-            ptrap.cntports = Install_RM_PortTrapRange( &portranges[i], ptrap.cntports );
+            if (0 == (ptrap.cntports = Install_RM_PortTrapRange( &portranges[i], ptrap.cntports )))
+                return false;
         if ( bPM )
             if (!(portranges[i].traphdl = _hdpmi_install_trap( portranges[i].start,
                                                               portranges[i].end - portranges[i].start + 1,
-                                                              &traphandler )))
+                                                              &traphandler ))) {
+                dbgprintf(("PTRAP_Install_PortTraps: HDPMI refused trapping range %X-%X\n", portranges[i].start, portranges[i].end));
                 return false;
+            }
     }
 
     if ( bPM ) {
